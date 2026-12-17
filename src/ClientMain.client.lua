@@ -1,5 +1,11 @@
--- GARAGE BANDIT — Script client principal
+-- GARAGE BANDIT — Script client principal (version corrigée)
 -- HUD (pièces, revenu, voitures, bouclier) et notifications.
+--
+-- CORRECTIONS :
+-- 1. Le compte à rebours du bouclier défile en temps réel dans le HUD
+--    (avant il restait figé entre deux synchronisations serveur).
+-- 2. Maximum 6 notifications à l'écran : les plus anciennes disparaissent
+--    au lieu de s'empiler hors du cadre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +26,7 @@ local state = {
 	upgradeCost = 150,
 	shieldRemaining = 0,
 	shieldReady = true,
+	parts = 0,
 }
 
 local playerGui = player:WaitForChild("PlayerGui")
@@ -101,7 +108,7 @@ local hintLabel = makeLabel({
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -14),
 	Size = UDim2.new(0, 820, 0, 24),
-	Text = "E sur un socle : acheter  •  Assieds-toi dans une voiture pour conduire  •  Vole les voitures des autres et gare-les chez toi !",
+	Text = "E sur un socle : acheter  •  ZQSD en voiture  •  Vole les autres, évite leurs pièges, cherche les coffres 🔧 et répare au mécano !",
 	TextSize = 17,
 	TextColor3 = Color3.fromRGB(230, 230, 240),
 })
@@ -122,6 +129,9 @@ notifyLayout.Padding = UDim.new(0, 6)
 notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 notifyLayout.Parent = notifyContainer
 
+local MAX_TOASTS = 6
+local activeToasts = {}
+
 local function notify(text)
 	local toast = Instance.new("TextLabel")
 	toast.Size = UDim2.new(1, 0, 0, 30)
@@ -139,7 +149,20 @@ local function notify(text)
 	toastCorner.CornerRadius = UDim.new(0, 8)
 	toastCorner.Parent = toast
 
+	-- CORRECTION : au-delà de 6 toasts, le plus ancien est retiré immédiatement.
+	table.insert(activeToasts, toast)
+	if #activeToasts > MAX_TOASTS then
+		local oldest = table.remove(activeToasts, 1)
+		if oldest then
+			oldest:Destroy()
+		end
+	end
+
 	task.delay(3.5, function()
+		local index = table.find(activeToasts, toast)
+		if index then
+			table.remove(activeToasts, index)
+		end
 		local fade = TweenService:Create(toast, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 })
 		fade:Play()
 		fade.Completed:Wait()
@@ -155,6 +178,9 @@ local function updateHud()
 	local parts = {}
 	if state.speedLevel > 0 then
 		table.insert(parts, "⚙️ Vitesse niveau " .. state.speedLevel)
+	end
+	if state.parts > 0 then
+		table.insert(parts, "🔧 " .. state.parts .. " pièce(s) mécanique(s)")
 	end
 	if state.shieldRemaining > 0 then
 		table.insert(parts, "🛡️ Bouclier " .. state.shieldRemaining .. "s")
@@ -177,6 +203,17 @@ end)
 notifyEvent.OnClientEvent:Connect(function(text)
 	if type(text) == "string" then
 		notify(text)
+	end
+end)
+
+-- CORRECTION : le bouclier défile seconde par seconde côté client.
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if state.shieldRemaining > 0 then
+			state.shieldRemaining = math.max(state.shieldRemaining - 1, 0)
+			updateHud()
+		end
 	end
 end)
 

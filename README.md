@@ -10,13 +10,27 @@ et protège ton garage avec un bouclier.
 
 Compréhensible en 10 secondes : *« vole des voitures, gare-les, elles te rapportent »*.
 
+> **Version corrigée du 17/12** — 12 bugs corrigés (épaves poussables, bouclier,
+> pièges, vols, anti-doublons…). Voir la section **8. Cette version corrige**.
+
 ---
 
-## 1. Installer et ouvrir le jeu
+## 1. Télécharger et ouvrir le jeu
 
-1. Installe **Roblox Studio** depuis https://create.roblox.com/ (compte Roblox gratuit).
-2. Ouvre **GARAGE-BANDIT.rbxlx** : double-clic, ou dans Studio : **Fichier → Ouvrir un fichier depuis le disque**.
-3. Clique sur **Play (F5)**.
+**Tout est déjà installé dans le fichier** : la carte, les scripts serveur et client,
+le spawn. Tu n'as rien à copier-coller.
+
+1. Sur cette page GitHub, clique sur **GARAGE-BANDIT.rbxlx** puis sur le bouton
+   **Download raw file** (icône de téléchargement en haut à droite du fichier).
+   - Ou pour tout prendre : bouton vert **Code** → **Download ZIP**, puis décompresse
+     le ZIP (Roblox Studio ne peut pas ouvrir un fichier resté dans le ZIP).
+2. Ouvre **Roblox Studio** (https://create.roblox.com/ — compte Roblox gratuit).
+3. Ouvre le fichier : **double-clic** sur `GARAGE-BANDIT.rbxlx`, ou dans Studio :
+   **Fichier → Ouvrir depuis un fichier…** et sélectionne le fichier téléchargé.
+4. Clique sur **Play (F5)**.
+
+> ⚠️ Si l'ancien `GARAGE-BANDIT (1).rbxlx` est encore ouvert dans Studio, ferme-le
+> d'abord (Fichier → Fermer) pour éviter toute confusion entre les deux versions.
 
 La carte se génère au lancement : route centrale, 8 garages (le tien a une pancarte
 à ton nom), décor. Les voitures apparaissent dans les garages.
@@ -44,7 +58,12 @@ Les socles en face de chaque garage : **Caisse Simple (100)**, **Caisse Sport (5
   propriétaire, qui peut te poursuivre. Ramène la voiture dans TON garage et sors-en
   dessus : elle devient à toi (et cesse de rapporter pour sa victime).
 - **Défendre** : active le **Bouclier** (60 s, recharge 2 min) : personne ne peut
-  voler tes voitures. Et poursuis les voleurs avec ta voiture la plus rapide !
+  voler tes voitures. Pose aussi des **pièges** (bandes de clous) : ils ralentissent
+  et abîment les voitures des voleurs. Et poursuis les voleurs avec ta voiture la
+  plus rapide !
+- **Épaves** : une voiture trop abîmée (collisions, pièges) ne rapporte plus rien.
+  Pousse-la jusqu'au **mécano** (au centre de la carte) pour la réparer, ou appelle
+  la **dépanneuse** (2 pièces mécaniques 🔧 gagnées dans les coffres cachés).
 - **Vitesse** : le socle ⚙️ améliore la vitesse de TOUTES tes voitures (+8 % par
   niveau, 10 niveaux).
 - **Garage plein ?** 4 emplacements par garage. Pas d'achat possible si plein.
@@ -54,7 +73,9 @@ Les socles en face de chaque garage : **Caisse Simple (100)**, **Caisse Sport (5
 ## 4. Activer la sauvegarde (DataStore)
 
 1. **Fichier → Publier sur Roblox** (Alt+P) — la sauvegarde ne fonctionne qu'une fois publié.
-2. **Game Settings → Security → Enable Studio Access to API Services** pour tester la sauvegarde dans Studio.
+2. Pour tester la sauvegarde dans Studio : **Accueil → Game Settings** (ou
+   **Fichier → Expérience Settings**) → onglet **Sécurité / Security** →
+   activer **Enable Studio Access to API Services** → **Save**.
 
 Sans publication, le jeu marche mais la progression repart à zéro à chaque lancement
 (un avertissement s'affiche dans l'Output).
@@ -76,6 +97,8 @@ Tout se règle en haut de `src/GameServer.server.lua` :
 - `RARITIES` : les raretés (couleurs, annonce serveur).
 - `MAX_SPEED_LEVEL`, `SPEED_BONUS_PER_LEVEL`, `UPGRADE_BASE_COST` : améliorations.
 - `SHIELD_DURATION`, `SHIELD_COOLDOWN` : bouclier.
+- `TRAP_COST`, `TRAPS_PER_PLOT`, `TRAP_SLOW_SECONDS`, `TRAP_DAMAGE` : pièges.
+- `REPAIR_COST`, `TOW_PARTS_COST` : mécano et dépanneuse.
 - `SLOTS_PER_PLOT`, `PLOT_POSITIONS` : garages.
 
 Les raretés « Légendaire » et « Mythique » déclenchent une annonce à tout le serveur
@@ -85,21 +108,45 @@ Les raretés « Légendaire » et « Mythique » déclenchent une annonce à tou
 
 ```
 GARAGE-BANDIT.rbxlx        Fichier de place : à ouvrir directement dans Studio
+                           (scripts serveur et client déjà embarqués)
 default.project.json       Projet Rojo (optionnel, pour coder avec VS Code)
-src/GameServer.server.lua  Carte, voitures, caisses, vol, bouclier, sauvegarde
+src/GameServer.server.lua  Carte, voitures, caisses, vol, bouclier, pièges, sauvegarde
 src/ClientMain.client.lua  HUD, notifications
 tools/build_rbxlx.py       Régénère le .rbxlx (python3 tools/build_rbxlx.py)
 ```
 
-## 8. Problèmes fréquents
+Le fichier `.rbxlx` est construit à partir des scripts de `src/` : si tu modifies un
+script, régénère le fichier avec `python3 tools/build_rbxlx.py`, ou colle directement
+le code dans Studio (clic droit sur le script → Open, tout remplacer).
+
+## 8. Cette version corrige
+
+| # | Avant | Maintenant |
+|---|---|---|
+| 1 | Épave impossible à pousser vers le mécano (voiture « collée » au sol) | Les épaves sont poussables ; la dépanneuse fonctionne toujours |
+| 2 | Le bouclier ne bloquait pas le vol : la voiture quittait son emplacement | Le bouclier est vérifié avant tout, la voiture reste garée |
+| 3 | Les pièges ne ralentissaient pas un voleur conduisant TA voiture | Le piège réagit au conducteur : un voleur est bien ralenti et abîmé |
+| 4 | Les 2 pièges d'un garage s'empilaient au même endroit | Pièges posés à gauche et à droite de l'entrée |
+| 5 | On pouvait voler une épave pendant une poursuite | Une épave reste à son propriétaire |
+| 6 | Voiture perdue à jamais si elle tombait de la carte | Récupération automatique : retour au garage du propriétaire |
+| 7 | Les pièges d'un joueur parti ralentissaient le nouveau propriétaire | Pièges supprimés à la déconnexion |
+| 8 | Compteur de voitures / revenu faux pendant 30 s après un vol ou une épave | HUD resynchronisé immédiatement |
+| 9 | Message « voiture très abîmée ! » répété en boucle | Une seule alerte par panne |
+| 10 | Risque de doublons (sol, spawn, décor…) quand le lieu est sauvegardé | Construction anti-doublons : rien n'est recréé si déjà présent |
+| 11 | Compte à rebours du bouclier figé à l'écran | Il défile seconde par seconde |
+| 12 | Plus de 6 notifications empilées hors de l'écran | Maximum 6, les plus anciennes disparaissent |
+
+## 9. Problèmes fréquents
 
 - **Je ne peux pas conduire** : assieds-toi bien sur le siège (clic sur le siège ou
   touche E dessus). La voiture se débloque dès que quelqu'un s'assoit.
 - **Rien ne s'affiche** : joue en mode **Play (F5)** — la carte est générée au lancement.
 - **« DataStore indisponible »** : normal tant que le jeu n'est pas publié (section 4).
+- **Une épave ne bouge pas** : pousse-la en marchant contre elle, ou appelle la
+  dépanneuse sur le socle rouge du mécano (il faut 2 pièces mécaniques 🔧).
 - **Une erreur rouge dans l'Output** : copie-la exactement pour la faire corriger.
 
-## 9. Idées pour la suite
+## 10. Idées pour la suite
 
 - Portes de garage animées et verrous achetables
 - Carburant / essence à voler
