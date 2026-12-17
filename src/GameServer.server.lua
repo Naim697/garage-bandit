@@ -804,14 +804,16 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 local function buildRoadAndDecor()
-	local ground = buildPart({
-		Name = "Sol",
-		Size = Vector3.new(900, 1, 900),
-		Position = Vector3.new(0, -0.5, 0),
-		Color = Color3.fromRGB(106, 148, 80),
-		Material = Enum.Material.Grass,
-	})
-	ground.Parent = workspace
+	if not workspace:FindFirstChild("Sol") then
+		local ground = buildPart({
+			Name = "Sol",
+			Size = Vector3.new(900, 1, 900),
+			Position = Vector3.new(0, -0.5, 0),
+			Color = Color3.fromRGB(106, 148, 80),
+			Material = Enum.Material.Grass,
+		})
+		ground.Parent = workspace
+	end
 
 	local road = buildPart({
 		Name = "Route",
@@ -844,15 +846,17 @@ local function buildRoadAndDecor()
 		connector.Parent = workspace
 	end
 
-	local spawnLocation = Instance.new("SpawnLocation")
-	spawnLocation.Size = Vector3.new(14, 1, 14)
-	spawnLocation.Position = Vector3.new(0, 0.5, 0)
-	spawnLocation.Anchored = true
-	spawnLocation.Neutral = true
-	spawnLocation.Color = Color3.fromRGB(220, 60, 60)
-	spawnLocation.Material = Enum.Material.Concrete
-	spawnLocation.TopSurface = Enum.SurfaceType.Smooth
-	spawnLocation.Parent = workspace
+	if not workspace:FindFirstChildOfClass("SpawnLocation") then
+		local spawnLocation = Instance.new("SpawnLocation")
+		spawnLocation.Size = Vector3.new(14, 1, 14)
+		spawnLocation.Position = Vector3.new(0, 0.5, 0)
+		spawnLocation.Anchored = true
+		spawnLocation.Neutral = true
+		spawnLocation.Color = Color3.fromRGB(220, 60, 60)
+		spawnLocation.Material = Enum.Material.Concrete
+		spawnLocation.TopSurface = Enum.SurfaceType.Smooth
+		spawnLocation.Parent = workspace
+	end
 
 	local sign = buildPart({
 		Name = "PanneauCentral",
