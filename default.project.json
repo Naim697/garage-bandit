@@ -1,0 +1,16 @@
+{
+  "name": "GARAGE-BANDIT",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "GameServer": { "$path": "src/GameServer.server.lua" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "ClientMain": { "$path": "src/ClientMain.client.lua" }
+      }
+    },
+    "ReplicatedStorage": {},
+    "Workspace": {}
+  }
+}
