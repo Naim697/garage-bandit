@@ -579,7 +579,7 @@ local function buildCar(carDef, rarity, ownerUserId, plot, slotIndex)
 		wheel.Shape = Enum.PartType.Cylinder
 	end
 
-	if rarity.index >= 3 then
+	if rarityConfig.index >= 3 then
 		addWeldedPart("Aileron", Vector3.new(4.6, 0.3, 1.2), chassis.CFrame * CFrame.new(0, 1.3, 5), Color3.fromRGB(30, 30, 35), Enum.Material.Metal)
 	end
 
