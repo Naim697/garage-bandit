@@ -67,9 +67,9 @@ for _, car in CARS do
 end
 
 local CRATES = {
-	{ id = "simple",  name = "Caisse Simple",  cost = 100,  color = Color3.fromRGB(150, 150, 160), odds = { Commun = 70, Rare = 25, Épique = 5 } },
-	{ id = "sport",   name = "Caisse Sport",   cost = 500,  color = Color3.fromRGB(70, 130, 240),  odds = { Rare = 60, Épique = 32, Légendaire = 8 } },
-	{ id = "premium", name = "Caisse Premium", cost = 2500, color = Color3.fromRGB(255, 200, 60),  odds = { Épique = 55, Légendaire = 38, Mythique = 7 } },
+	{ id = "simple",  name = "Caisse Simple",  cost = 100,  color = Color3.fromRGB(150, 150, 160), odds = { Commun = 70, Rare = 25, ["Épique"] = 5 } },
+	{ id = "sport",   name = "Caisse Sport",   cost = 500,  color = Color3.fromRGB(70, 130, 240),  odds = { Rare = 60, ["Épique"] = 32, ["Légendaire"] = 8 } },
+	{ id = "premium", name = "Caisse Premium", cost = 2500, color = Color3.fromRGB(255, 200, 60),  odds = { ["Épique"] = 55, ["Légendaire"] = 38, Mythique = 7 } },
 }
 
 local MAX_SPEED_LEVEL = 10
@@ -85,7 +85,7 @@ local TOW_PARTS_COST = 2
 local CHEST_MAX = 5
 local CHEST_RESPAWN_SECONDS = 20
 local MECANO_CENTER = Vector3.new(0, 0, -75)
-local REPAIR_COST = { Commun = 50, Rare = 150, Épique = 400, Légendaire = 1000, Mythique = 2500 }
+local REPAIR_COST = { Commun = 50, Rare = 150, ["Épique"] = 400, ["Légendaire"] = 1000, Mythique = 2500 }
 local SLOTS_PER_PLOT = 4
 local INCOME_TICK = 30
 local SAVE_STORE_NAME = "GarageBanditSave_v1"

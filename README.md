@@ -123,6 +123,7 @@ le code dans Studio (clic droit sur le script → Open, tout remplacer).
 
 | # | Avant | Maintenant |
 |---|---|---|
+| 13 | **Le jeu ne démarrait pas du tout** : erreur de syntaxe Luau (clés de table accentuées « Épique », « Légendaire » non entre guillemets) — le script serveur plantait avant de construire la carte | Clés mises entre crochets  ; compilé et vérifié avec le compilateur officiel Luau (0 erreur) |
 | 1 | Épave impossible à pousser vers le mécano (voiture « collée » au sol) | Les épaves sont poussables ; la dépanneuse fonctionne toujours |
 | 2 | Le bouclier ne bloquait pas le vol : la voiture quittait son emplacement | Le bouclier est vérifié avant tout, la voiture reste garée |
 | 3 | Les pièges ne ralentissaient pas un voleur conduisant TA voiture | Le piège réagit au conducteur : un voleur est bien ralenti et abîmé |
