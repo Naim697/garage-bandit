@@ -51,6 +51,23 @@ Les socles en face de chaque garage : **Caisse Simple (100)**, **Caisse Sport (5
 - **Sauvegarde** : pièces, vitesse et voitures sont conservées entre les sessions
   (DataStore — voir ci-dessous).
 
+## 3 bis. Nouveautés v2 : dégâts, pièges, mécano et coffres
+
+- **💥 Dégâts et épaves** : chaque voiture a des points de vie (affichés au-dessus
+  d'elle). Rouler à fond dans un obstacle l'abîme : de la fumée apparaît, et à 0 PV
+  elle devient une **épave** — immobile et **elle ne rapporte plus rien**. Voler une
+  voiture abîmée, c'est la voler « à moitié » : le voleur hérite des dégâts.
+- **🔧 Le mécano** (atelier jaune au centre de la carte, nord de la route) : amène ton
+  épave jusqu'à lui (pousse-la, ou appelle la dépanneuse) et paie la réparation
+  (50 à 2500 pièces selon la rareté). Elle repart comme neuve.
+- **🚛 La dépanneuse** : socle rouge au mécano. Pour **2 pièces mécaniques 🔧**, elle
+  ramène ton épave au mécano, même à l'autre bout de la carte.
+- **🎁 Coffres cachés** : 5 coffres dorés apparaissent en permanence sur la carte.
+  Ouvre-les (E) : pièces + **pièces mécaniques 🔧**. Ils réapparaissent ailleurs.
+- **⚠️ Pièges** : socle rouge dans ton garage (300 pièces, 2 maximum) : pose une
+  **bande de clous** devant ton garage. Un voleur qui roule dessus perd la moitié de
+  sa vitesse pendant 15 s et prend des dégâts. Les pièges se réarment seuls.
+
 ## 4. Activer la sauvegarde (DataStore)
 
 1. **Fichier → Publier sur Roblox** (Alt+P) — la sauvegarde ne fonctionne qu'une fois publié.
