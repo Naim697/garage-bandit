@@ -597,7 +597,7 @@ local function buildCar(carDef, rarity, ownerUserId, plot, slotIndex)
 	chassis.Name = "Chassis"
 	chassis.Size = Vector3.new(5, 1.2, 11)
 	chassis.Color = rarityConfig.color
-	chassis.Material = rarity.name == "Mythique" and Enum.Material.Neon or Enum.Material.Metal
+	chassis.Material = rarity == "Mythique" and Enum.Material.Neon or Enum.Material.Metal
 	chassis.Anchored = true
 	chassis.CanCollide = true
 	chassis.TopSurface = Enum.SurfaceType.Smooth
