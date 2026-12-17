@@ -8,6 +8,8 @@ local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
 
+print("[GARAGE BANDIT] Script client démarré")
+
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local syncEvent = remotes:WaitForChild("SyncState")
 local notifyEvent = remotes:WaitForChild("Notify")

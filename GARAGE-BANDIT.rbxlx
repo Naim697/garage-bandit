@@ -82,6 +82,19 @@ local Lighting = game:GetService("Lighting")
 
 local RNG = Random.new()
 
+do
+	print("[GARAGE BANDIT] Script serveur démarré")
+	local beacon = Instance.new("Part")
+	beacon.Name = "BeaconServeur"
+	beacon.Size = Vector3.new(2, 30, 2)
+	beacon.Position = Vector3.new(0, 15, -20)
+	beacon.Anchored = true
+	beacon.CanCollide = false
+	beacon.Material = Enum.Material.Neon
+	beacon.Color = Color3.fromRGB(80, 255, 120)
+	beacon.Parent = workspace
+end
+
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
 remotes.Parent = ReplicatedStorage
@@ -1569,6 +1582,8 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
+
+print("[GARAGE BANDIT] Script client démarré")
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local syncEvent = remotes:WaitForChild("SyncState")
