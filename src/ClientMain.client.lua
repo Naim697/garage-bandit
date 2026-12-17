@@ -20,6 +20,7 @@ local state = {
 	upgradeCost = 150,
 	shieldRemaining = 0,
 	shieldReady = true,
+	parts = 0,
 }
 
 local playerGui = player:WaitForChild("PlayerGui")
@@ -101,7 +102,7 @@ local hintLabel = makeLabel({
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -14),
 	Size = UDim2.new(0, 820, 0, 24),
-	Text = "E sur un socle : acheter  •  Assieds-toi dans une voiture pour conduire  •  Vole les voitures des autres et gare-les chez toi !",
+	Text = "E sur un socle : acheter  •  ZQSD en voiture  •  Vole les autres, évite leurs pièges, cherche les coffres 🔧 et répare au mécano !",
 	TextSize = 17,
 	TextColor3 = Color3.fromRGB(230, 230, 240),
 })
@@ -155,6 +156,9 @@ local function updateHud()
 	local parts = {}
 	if state.speedLevel > 0 then
 		table.insert(parts, "⚙️ Vitesse niveau " .. state.speedLevel)
+	end
+	if state.parts > 0 then
+		table.insert(parts, "🔧 " .. state.parts .. " pièce(s) mécanique(s)")
 	end
 	if state.shieldRemaining > 0 then
 		table.insert(parts, "🛡️ Bouclier " .. state.shieldRemaining .. "s")

@@ -23,11 +23,11 @@ NotifyEvent.Name = "Notify"
 NotifyEvent.Parent = remotes
 
 local RARITIES = {
-	{ name = "Commun",     color = Color3.fromRGB(170, 170, 180), broadcast = false },
-	{ name = "Rare",       color = Color3.fromRGB(70, 130, 240),  broadcast = false },
-	{ name = "Épique",     color = Color3.fromRGB(170, 80, 240),  broadcast = false },
-	{ name = "Légendaire", color = Color3.fromRGB(255, 200, 60),  broadcast = true },
-	{ name = "Mythique",   color = Color3.fromRGB(255, 80, 140),  broadcast = true },
+	{ name = "Commun",     color = Color3.fromRGB(170, 170, 180), broadcast = false, hp = 80 },
+	{ name = "Rare",       color = Color3.fromRGB(70, 130, 240),  broadcast = false, hp = 100 },
+	{ name = "Épique",     color = Color3.fromRGB(170, 80, 240),  broadcast = false, hp = 120 },
+	{ name = "Légendaire", color = Color3.fromRGB(255, 200, 60),  broadcast = true,  hp = 150 },
+	{ name = "Mythique",   color = Color3.fromRGB(255, 80, 140),  broadcast = true,  hp = 200 },
 }
 
 local RARITY_BY_NAME = {}
@@ -64,6 +64,15 @@ local SPEED_BONUS_PER_LEVEL = 0.08
 local UPGRADE_BASE_COST = 150
 local SHIELD_DURATION = 60
 local SHIELD_COOLDOWN = 120
+local TRAP_COST = 300
+local TRAPS_PER_PLOT = 2
+local TRAP_SLOW_SECONDS = 15
+local TRAP_DAMAGE = 15
+local TOW_PARTS_COST = 2
+local CHEST_MAX = 5
+local CHEST_RESPAWN_SECONDS = 20
+local MECANO_CENTER = Vector3.new(0, 0, -75)
+local REPAIR_COST = { Commun = 50, Rare = 150, Épique = 400, Légendaire = 1000, Mythique = 2500 }
 local SLOTS_PER_PLOT = 4
 local INCOME_TICK = 30
 local SAVE_STORE_NAME = "GarageBanditSave_v1"
@@ -85,6 +94,14 @@ local carsFolder = Instance.new("Folder")
 carsFolder.Name = "Cars"
 carsFolder.Parent = workspace
 
+local trapsFolder = Instance.new("Folder")
+trapsFolder.Name = "Traps"
+trapsFolder.Parent = workspace
+
+local chestsFolder = Instance.new("Folder")
+chestsFolder.Name = "Chests"
+chestsFolder.Parent = workspace
+
 local playerData = {}
 local dataByUserId = {}
 local nextCarId = 1
@@ -92,6 +109,8 @@ local nextCarId = 1
 local addCoins
 local handleCarEntered
 local handleCarExited
+local applyDamage
+local wreckCar
 
 local function notify(player, text)
 	NotifyEvent:FireClient(player, text)
@@ -243,7 +262,7 @@ end
 local function computeIncome(userId)
 	local total = 0
 	for _, car in carsFolder:GetChildren() do
-		if car:GetAttribute("OwnerUserId") == userId then
+		if car:GetAttribute("OwnerUserId") == userId and not car:GetAttribute("Wrecked") then
 			total += car:GetAttribute("Income") or 0
 		end
 	end
@@ -298,6 +317,7 @@ local function syncPlayer(player)
 		upgradeCost = UPGRADE_BASE_COST * (data.speedLevel + 1),
 		shieldRemaining = shieldRemaining,
 		shieldReady = now >= data.shieldCooldownUntil,
+		parts = data.parts,
 	})
 end
 
@@ -356,6 +376,128 @@ local function parkInPlace(car)
 	chassis.Anchored = true
 	chassis.CFrame = CFrame.new(chassis.Position) * CFrame.Angles(0, yaw, 0)
 	car:SetAttribute("Docked", false)
+end
+
+local function updateCarBillboard(model)
+	local chassis = model.PrimaryPart
+	if not chassis then
+		return
+	end
+	local billboard = chassis:FindFirstChild("InfoBillboard")
+	local label = billboard and billboard:FindFirstChild("TextLabel")
+	if not label then
+		return
+	end
+	local name = model:GetAttribute("DisplayName")
+	local rarity = model:GetAttribute("Rarity")
+	local income = model:GetAttribute("Income")
+	local health = model:GetAttribute("Health") or 100
+	local maxHealth = model:GetAttribute("MaxHealth") or 100
+	local pct = math.floor(health / maxHealth * 100 + 0.5)
+	local incomeText = model:GetAttribute("Wrecked") and "ÉPAVE" or ("+" .. income .. "/min")
+	label.Text = name .. " (" .. rarity .. ") • " .. incomeText .. " • ❤️ " .. pct .. "%"
+	local rarityConfig = RARITY_BY_NAME[rarity]
+	if rarityConfig then
+		label.TextColor3 = rarityConfig.color
+	end
+end
+
+local function setSmoke(model, level)
+	local chassis = model.PrimaryPart
+	if not chassis then
+		return
+	end
+	local existing = chassis:FindFirstChild("SmokeEmitter")
+	if level <= 0 then
+		if existing then
+			existing:Destroy()
+		end
+		return
+	end
+	if not existing then
+		existing = Instance.new("ParticleEmitter")
+		existing.Name = "SmokeEmitter"
+		existing.Rate = 8
+		existing.Lifetime = NumberRange.new(1, 2)
+		existing.Speed = NumberRange.new(2, 4)
+		existing.SpreadAngle = Vector2.new(25, 25)
+		existing.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.8),
+			NumberSequenceKeypoint.new(1, 2.5),
+		})
+		existing.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		existing.Parent = chassis
+	end
+	if level >= 2 then
+		existing.Color = ColorSequence.new(Color3.fromRGB(40, 40, 40))
+		existing.Rate = 25
+	else
+		existing.Color = ColorSequence.new(Color3.fromRGB(150, 150, 150))
+		existing.Rate = 8
+	end
+end
+
+applyDamage = function(model, amount)
+	if model:GetAttribute("Wrecked") then
+		return
+	end
+	local maxHealth = model:GetAttribute("MaxHealth") or 100
+	local health = math.max((model:GetAttribute("Health") or maxHealth) - amount, 0)
+	model:SetAttribute("Health", health)
+	updateCarBillboard(model)
+
+	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId"))
+	if health <= 0 then
+		wreckCar(model)
+	elseif health < maxHealth * 0.4 then
+		setSmoke(model, 2)
+		if owner then
+			notify(owner, "🔥 " .. model:GetAttribute("DisplayName") .. " est très abîmée ! Répare-la au mécano avant la panne.")
+		end
+	else
+		setSmoke(model, 1)
+	end
+end
+
+wreckCar = function(model)
+	model:SetAttribute("Wrecked", true)
+	model:SetAttribute("Health", 0)
+	model:SetAttribute("ThiefUserId", nil)
+	setSmoke(model, 2)
+
+	local seat = model:FindFirstChild("Seat")
+	local occupant = seat and seat.Occupant
+	if occupant then
+		occupant.Sit = false
+	end
+
+	updateCarBillboard(model)
+	local chassis = model.PrimaryPart
+	if chassis then
+		chassis.AssemblyLinearVelocity = Vector3.zero
+	end
+
+	local displayName = model:GetAttribute("DisplayName")
+	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId"))
+	if owner then
+		notify(owner, "💥 Ta " .. displayName .. " est une ÉPAVE ! Elle ne rapporte plus rien. Emmène-la au mécano (centre de la carte) ou appelle la dépanneuse (" .. TOW_PARTS_COST .. " pièces mécaniques).")
+	end
+end
+
+local function repairCar(model)
+	local maxHealth = model:GetAttribute("MaxHealth") or 100
+	model:SetAttribute("Wrecked", false)
+	model:SetAttribute("Health", maxHealth)
+	setSmoke(model, 0)
+	updateCarBillboard(model)
+	local displayName = model:GetAttribute("DisplayName")
+	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId"))
+	if owner then
+		notify(owner, "🔧 " .. displayName .. " est réparée ! Elle rapporte à nouveau.")
+	end
 end
 
 local function buildCar(carDef, rarity, ownerUserId, plot, slotIndex)
@@ -439,9 +581,33 @@ local function buildCar(carDef, rarity, ownerUserId, plot, slotIndex)
 	model:SetAttribute("Income", carDef.income)
 	model:SetAttribute("Speed", carDef.speed)
 	model:SetAttribute("ThiefUserId", nil)
+	model:SetAttribute("MaxHealth", rarityConfig.hp)
+	model:SetAttribute("Health", rarityConfig.hp)
+	model:SetAttribute("Wrecked", false)
 
 	model.Parent = carsFolder
 	dockCar(model, plot, slotIndex)
+
+	local billboard = makeBillboard(chassis, carDef.name .. " (" .. rarity .. ") • +" .. carDef.income .. "/min", 4, rarityConfig.color, 16)
+	billboard.MaxDistance = 300
+	updateCarBillboard(model)
+
+	chassis.Touched:Connect(function(hit)
+		if hit and hit:IsDescendantOf(model) then
+			return
+		end
+		local now = os.clock()
+		if now < (model:GetAttribute("DamageCooldown") or 0) then
+			return
+		end
+		local vel = chassis.AssemblyLinearVelocity
+		local impactSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+		if impactSpeed < 35 then
+			return
+		end
+		model:SetAttribute("DamageCooldown", now + 0.6)
+		applyDamage(model, (impactSpeed - 35) * 1.2)
+	end)
 
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local occupant = seat.Occupant
@@ -466,6 +632,16 @@ function handleCarEntered(car, player)
 	end
 	local chassis = car.PrimaryPart
 	if not chassis then
+		return
+	end
+
+	if car:GetAttribute("Wrecked") then
+		local seat = car:FindFirstChild("Seat")
+		local occupant = seat and seat.Occupant
+		if occupant then
+			occupant.Sit = false
+		end
+		notify(player, "💥 Cette voiture est une épave ! Emmène-la au mécano (centre de la carte) ou appelle la dépanneuse.")
 		return
 	end
 
@@ -552,6 +728,11 @@ local function driveCar(car, seat, chassis, dt)
 	local mult = 1 + SPEED_BONUS_PER_LEVEL * (ownerData and ownerData.speedLevel or 0)
 	local speed = (car:GetAttribute("Speed") or 50) * mult
 
+	local slowUntil = car:GetAttribute("SlowUntil") or 0
+	if os.clock() < slowUntil then
+		speed = speed * 0.5
+	end
+
 	local pos = chassis.Position
 	local look = chassis.CFrame.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
@@ -583,13 +764,40 @@ local function driveCar(car, seat, chassis, dt)
 end
 
 RunService.Heartbeat:Connect(function(dt)
+	local now = os.clock()
 	for _, car in carsFolder:GetChildren() do
 		local chassis = car.PrimaryPart
 		local seat = car:FindFirstChild("Seat")
-		if chassis and seat and seat.Occupant and not chassis.Anchored then
+		local driving = chassis and seat and seat.Occupant and not chassis.Anchored
+
+		if driving then
 			local ok, err = pcall(driveCar, car, seat, chassis, dt)
 			if not ok then
 				warn("[GARAGE BANDIT] Erreur de conduite : " .. tostring(err))
+			end
+		end
+
+		if driving and not car:GetAttribute("Wrecked") then
+			local vel = chassis.AssemblyLinearVelocity
+			if Vector3.new(vel.X, 0, vel.Z).Magnitude > 10 then
+				for _, trap in trapsFolder:GetChildren() do
+					if trap:GetAttribute("PlotOwnerId") ~= car:GetAttribute("OwnerUserId") then
+						local tpos = trap.Position
+						local cpos = chassis.Position
+						if math.abs(cpos.X - tpos.X) <= 6 and math.abs(cpos.Z - tpos.Z) <= 2.5 and cpos.Y < 8 then
+							if now > (trap:GetAttribute("ReadyAt") or 0) then
+								trap:SetAttribute("ReadyAt", now + 10)
+								car:SetAttribute("SlowUntil", now + TRAP_SLOW_SECONDS)
+								applyDamage(car, TRAP_DAMAGE)
+								local driverId = car:GetAttribute("ThiefUserId") or car:GetAttribute("OwnerUserId")
+								local driver = Players:GetPlayerByUserId(driverId)
+								if driver then
+									notify(driver, "⚠️ Piégé ! Bande de clous : vitesse réduite " .. TRAP_SLOW_SECONDS .. "s !")
+								end
+							end
+						end
+					end
+				end
 			end
 		end
 	end
@@ -737,6 +945,33 @@ local function buildPedestal(plot, offset, labelText, actionText, objectText, co
 	return pedestal
 end
 
+local function buildPedestalAt(position, labelText, actionText, objectText, color, callback)
+	local pedestal = buildPart({
+		Name = "Socle_" .. labelText,
+		Size = Vector3.new(3.5, 3, 3.5),
+		Position = position + Vector3.new(0, 1.6, 0),
+		Color = color,
+		Material = Enum.Material.Metal,
+	})
+	pedestal.Parent = workspace
+	makeBillboard(pedestal, labelText, 3, color, 17)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = actionText
+	prompt.ObjectText = objectText
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = pedestal
+	prompt.Triggered:Connect(function(player)
+		local ok, err = pcall(callback, player)
+		if not ok then
+			warn("[GARAGE BANDIT] Erreur d'action : " .. tostring(err))
+		end
+	end)
+	return pedestal
+end
+
 local function buyCrate(player, crate)
 	local data = playerData[player]
 	if not data then
@@ -846,7 +1081,207 @@ local function buildPlotStands(plot)
 		notify(player, "⚙️ Vitesse niveau " .. data.speedLevel .. " ! Toutes tes voitures vont plus vite.")
 		syncPlayer(player)
 	end)
+
+	buildPedestal(plot, Vector3.new(12, 0, -12), "⚠️ Piège\n" .. TRAP_COST .. " 🪙", "Poser", "Bande de clous", Color3.fromRGB(200, 60, 60), function(player)
+		local data = playerData[player]
+		if not data then
+			return
+		end
+		local plot = plots[data.plotIndex]
+		if not plot or plot.ownerUserId ~= player.UserId then
+			notify(player, "Tu n'as pas de garage !")
+			return
+		end
+		plot.trapCount = plot.trapCount or 0
+		if plot.trapCount >= TRAPS_PER_PLOT then
+			notify(player, "❌ Maximum " .. TRAPS_PER_PLOT .. " pièges par garage !")
+			return
+		end
+		if data.coins < TRAP_COST then
+			notify(player, "❌ Il te manque " .. (TRAP_COST - math.floor(data.coins)) .. " pièces pour le piège.")
+			return
+		end
+		addCoins(player, data, -TRAP_COST)
+		plot.trapCount += 1
+
+		local facing = plot.facing
+		local trap = buildPart({
+			Name = "Piege",
+			Size = Vector3.new(10, 0.25, 2),
+			Position = plot.center + Vector3.new(0, 0.3, facing * 10),
+			Color = Color3.fromRGB(180, 40, 40),
+			Material = Enum.Material.DiamondPlate,
+			CanCollide = false,
+		})
+		trap.Parent = trapsFolder
+		trap:SetAttribute("PlotOwnerId", player.UserId)
+		makeBillboard(trap, "⚠️ Piège", 2, Color3.fromRGB(255, 120, 120), 15)
+		notify(player, "⚠️ Piège posé devant ton garage (" .. plot.trapCount .. "/" .. TRAPS_PER_PLOT .. ") ! Les voleurs vont souffrir.")
+		syncPlayer(player)
+	end)
 end
+
+local function findOwnedWreckNear(userId, position, radius)
+	for _, car in carsFolder:GetChildren() do
+		if car:GetAttribute("OwnerUserId") == userId and car:GetAttribute("Wrecked") and car.PrimaryPart then
+			if (car.PrimaryPart.Position - position).Magnitude <= radius then
+				return car
+			end
+		end
+	end
+	return nil
+end
+
+local function findOwnedWreckAnywhere(userId)
+	for _, car in carsFolder:GetChildren() do
+		if car:GetAttribute("OwnerUserId") == userId and car:GetAttribute("Wrecked") then
+			return car
+		end
+	end
+	return nil
+end
+
+local function buildMechanic()
+	local pad = buildPart({
+		Name = "PadMecano",
+		Size = Vector3.new(30, 0.2, 24),
+		Position = MECANO_CENTER + Vector3.new(0, 0.1, 0),
+		Color = Color3.fromRGB(240, 170, 60),
+		Material = Enum.Material.Concrete,
+	})
+	pad.Parent = workspace
+
+	local garage = buildPart({
+		Name = "AtelierMecano",
+		Size = Vector3.new(24, 9, 6),
+		Position = MECANO_CENTER + Vector3.new(0, 4.5, -12),
+		Color = Color3.fromRGB(60, 70, 90),
+		Material = Enum.Material.Metal,
+	})
+	garage.Parent = workspace
+
+	local sign = buildPart({
+		Name = "PanneauMecano",
+		Size = Vector3.new(14, 4, 1),
+		Position = MECANO_CENTER + Vector3.new(0, 11, -12),
+		Color = Color3.fromRGB(240, 170, 60),
+	})
+	sign.Parent = workspace
+	makeBillboard(sign, "🔧 MÉCANO", 4, Color3.fromRGB(255, 220, 120), 26)
+
+	buildPedestalAt(Vector3.new(MECANO_CENTER.X - 7, 0, MECANO_CENTER.Z + 6), "🔧 Réparer l'épave", "Réparer", "Mécano", Color3.fromRGB(240, 170, 60), function(player)
+		local data = playerData[player]
+		if not data then
+			return
+		end
+		local wreck = findOwnedWreckNear(player.UserId, MECANO_CENTER, 25)
+		if not wreck then
+			notify(player, "❌ Aucune de tes épaves n'est ici ! Amène-la (pousse-la ou appelle la dépanneuse).")
+			return
+		end
+		local rarity = wreck:GetAttribute("Rarity")
+		local cost = REPAIR_COST[rarity] or 200
+		if data.coins < cost then
+			notify(player, "❌ Réparation : " .. cost .. " pièces. Il t'en manque " .. (cost - math.floor(data.coins)) .. ".")
+			return
+		end
+		addCoins(player, data, -cost)
+		repairCar(wreck)
+		syncPlayer(player)
+	end)
+
+	buildPedestalAt(Vector3.new(MECANO_CENTER.X + 7, 0, MECANO_CENTER.Z + 6), "🚛 Dépanneuse\n" .. TOW_PARTS_COST .. " 🔧", "Appeler", "Dépanneuse", Color3.fromRGB(220, 80, 80), function(player)
+		local data = playerData[player]
+		if not data then
+			return
+		end
+		local wreck = findOwnedWreckAnywhere(player.UserId)
+		if not wreck then
+			notify(player, "❌ Tu n'as aucune épave à dépanner !")
+			return
+		end
+		if (data.parts or 0) < TOW_PARTS_COST then
+			notify(player, "❌ Il te faut " .. TOW_PARTS_COST .. " pièces mécaniques 🔧 (trouve des coffres cachés sur la carte !).")
+			return
+		end
+		data.parts -= TOW_PARTS_COST
+		local chassis = wreck.PrimaryPart
+		if chassis then
+			wreck:PivotTo(CFrame.new(MECANO_CENTER + Vector3.new(RNG:NextNumber(-6, 6), 1.1, 8)) * CFrame.Angles(0, 0, 0))
+			chassis.Anchored = true
+		end
+		notify(player, "🚛 La dépanneuse a ramené ton épave au mécano ! Paie la réparation sur le socle jaune.")
+		syncPlayer(player)
+	end)
+end
+
+local function spawnChest()
+	local pos
+	for _ = 1, 20 do
+		local x = RNG:NextNumber(-380, 380)
+		local z = RNG:NextNumber(-380, 380)
+		if math.abs(z) > 30 or math.abs(x) > 420 then
+			pos = Vector3.new(x, 0, z)
+			break
+		end
+	end
+	if not pos then
+		return
+	end
+
+	for _, plot in plots do
+		local delta = pos - plot.center
+		if math.abs(delta.X) <= PLOT_HALF_X + 6 and math.abs(delta.Z) <= PLOT_HALF_Z + 6 then
+			return
+		end
+	end
+
+	local chest = buildPart({
+		Name = "Coffre",
+		Size = Vector3.new(3, 2, 3),
+		Position = pos + Vector3.new(0, 1, 0),
+		Color = Color3.fromRGB(255, 200, 60),
+		Material = Enum.Material.Metal,
+	})
+	chest.Parent = chestsFolder
+	makeBillboard(chest, "🎁 Coffre mystère", 3, Color3.fromRGB(255, 220, 120), 18)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Ouvrir"
+	prompt.ObjectText = "Coffre mystère"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = chest
+	prompt.Triggered:Connect(function(player)
+		local data = playerData[player]
+		if not data then
+			return
+		end
+		local coins = RNG:NextInteger(50, 200)
+		local parts = RNG:NextInteger(1, 2)
+		addCoins(player, data, coins)
+		data.parts = (data.parts or 0) + parts
+		notify(player, "🎁 Coffre ouvert : +" .. coins .. " pièces et " .. parts .. " pièce(s) mécanique(s) 🔧 !")
+		syncPlayer(player)
+		chest:Destroy()
+		task.delay(CHEST_RESPAWN_SECONDS, function()
+			if #chestsFolder:GetChildren() < CHEST_MAX then
+				spawnChest()
+			end
+		end)
+	end)
+end
+
+task.spawn(function()
+	task.wait(5)
+	while true do
+		if #chestsFolder:GetChildren() < CHEST_MAX then
+			spawnChest()
+		end
+		task.wait(CHEST_RESPAWN_SECONDS)
+	end
+end)
 
 local function loadPlayerData(player)
 	local data = {
@@ -856,6 +1291,7 @@ local function loadPlayerData(player)
 		plotIndex = nil,
 		shieldUntil = 0,
 		shieldCooldownUntil = 0,
+		parts = 0,
 		cars = {},
 	}
 
@@ -874,6 +1310,9 @@ local function loadPlayerData(player)
 			end
 			if type(saved.speedLevel) == "number" then
 				data.speedLevel = math.clamp(math.floor(saved.speedLevel), 0, MAX_SPEED_LEVEL)
+			end
+			if type(saved.parts) == "number" then
+				data.parts = math.max(math.floor(saved.parts), 0)
 			end
 			if type(saved.cars) == "table" then
 				for _, entry in saved.cars do
@@ -912,6 +1351,7 @@ local function savePlayerData(player)
 	local payload = {
 		coins = math.floor(data.coins),
 		speedLevel = data.speedLevel,
+		parts = data.parts or 0,
 		cars = cars,
 	}
 	pcall(function()
@@ -1024,6 +1464,7 @@ end)
 
 buildRoadAndDecor()
 buildPlots()
+buildMechanic()
 for _, plot in plots do
 	buildPlotStands(plot)
 end
