@@ -49,6 +49,10 @@ Les socles en face de chaque garage : **Caisse Simple (100)**, **Caisse Sport (5
 
 ## 3. Comment jouer
 
+**Premiers pas** : tu démarres avec **150 🪙** (les coffres dorés 🎁 cachés sur la
+carte en donnent plus : +50 à 200 chacun). Va devant TON garage (pancarte rouge à
+ton nom) : les petits socles métalliques servent à acheter avec la touche **E**.
+
 - **Caisses mystère** : achète une caisse sur un socle → une voiture apparaît dans ton
   garage, avec une rareté aléatoire : Commun → Rare → Épique → **Légendaire** →
   **Mythique**. Les tireurs de Légendaire/Mythique sont annoncés à tout le serveur !
@@ -125,6 +129,7 @@ le code dans Studio (clic droit sur le script → Open, tout remplacer).
 |---|---|---|
 | 13 | **Le jeu ne démarrait pas du tout** : erreur de syntaxe Luau (clés de table accentuées « Épique », « Légendaire » non entre guillemets) — le script serveur plantait avant de construire la carte | Clés mises entre crochets  ; compilé et vérifié avec le compilateur officiel Luau (0 erreur) |
 | 1 | Épave impossible à pousser vers le mécano (voiture « collée » au sol) | Les épaves sont poussables ; la dépanneuse fonctionne toujours |
+| 14 | Nouveau joueur à 0 pièce : bloqué tant qu'il n'a pas trouvé un coffre | **150 🪙 offerts** à la première connexion ; les joueurs existants gardent leur progression |
 | 2 | Le bouclier ne bloquait pas le vol : la voiture quittait son emplacement | Le bouclier est vérifié avant tout, la voiture reste garée |
 | 3 | Les pièges ne ralentissaient pas un voleur conduisant TA voiture | Le piège réagit au conducteur : un voleur est bien ralenti et abîmé |
 | 4 | Les 2 pièges d'un garage s'empilaient au même endroit | Pièges posés à gauche et à droite de l'entrée |
